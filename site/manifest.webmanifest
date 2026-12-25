@@ -1,0 +1,23 @@
+{
+  "name": "Controle",
+  "short_name": "Controle",
+  "description": "Produção e carrinha",
+  "lang": "pt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#002BFF",
+  "theme_color": "#002BFF",
+  "icons": [
+    { "src": "icones/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/512-inteiro.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icones/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Dar produção", "url": "./#producao" },
+    { "name": "Km do dia", "url": "./#km" },
+    { "name": "Abastecimento", "url": "./#abastecimento" }
+  ]
+}
