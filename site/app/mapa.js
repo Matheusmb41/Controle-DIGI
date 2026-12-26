@@ -1,12 +1,12 @@
 // O mapa de uma produção: lê o arquivo do Google Earth, faz as contas dos metros e diz onde fica cada coisa no desenho.
-// Sem tela: quem o mostra é carta.js. Fica na coleção mapas, com a chave da bobine e do corte, e o corte não muda em nada.
+// Sem tela: quem o mostra é carta.js. Guarda-se à parte, com a chave da bobine e do corte, e o corte não muda em nada.
 import { xml, zip } from './arquivos.js';
 import { chave, n } from './contas.js';
 
 const PERTO = 15; // até quantos metros do cabo um ponto ainda é dele
 const PONTA = 20; // folga que cada ponta do cabo leva sempre, onde o juntista faz a fusão
-const MAXIMO = 1.7e5; // a base recusa documentos acima de 256 KB, e o arquivo dele vai junto
-const JUNTO = 3e4; // até quantos bytes, já num zip, o arquivo dele se guarda inteiro com o mapa: os mapas chegam todos ao abrir o aplicativo
+const MAXIMO = 1.7e5; // um traçado de cabo nunca chega a tantos bytes: acima disto o arquivo é outra coisa
+const JUNTO = 3e4; // até quantos bytes, já num zip, o arquivo se guarda inteiro com o mapa
 
 export const chaveMapa = (bobine, corte) => bobine + '-' + corte;
 const ultimo = (lista) => lista[lista.length - 1];
@@ -66,13 +66,13 @@ async function guardado(nome, bytes) {
   const pronto = zip([[nome, bytes, curto]]);
   return pronto.size > JUNTO ? '' : btoa(Array.from(new Uint8Array(await pronto.arrayBuffer()), (x) => String.fromCharCode(x)).join(''));
 }
-// O que se baixa: o arquivo dele ou, se não ficou guardado, um igual feito com o que se vê no mapa
+// O que se baixa: o arquivo que se juntou ou, se não ficou guardado, um igual feito com o que se vê no mapa
 export async function paraBaixar(m) {
   const nome = m.arquivo.replace(/\.km[lz]$/i, ''), dele = m.original && doZip(Uint8Array.from(atob(m.original), (x) => x.charCodeAt(0)).buffer, /./);
   const final = dele ? dele.nome : nome + '.kml';
   return new File([dele ? await dele.corpo.arrayBuffer() : kmlDe(nome, m)], final, { type: 'application/vnd.google-earth.' + (/z$/i.test(final) ? 'kmz' : 'kml+xml') });
 }
-// As cores são as que ele usa no Google Earth: cabo em azul, postes em laranja, juntas em verde-água
+// Cabo em azul, postes em laranja, juntas em verde-água
 function kmlDe(titulo, m) {
   const estilo = (id, cor, mais = '') => `<Style id="${id}"><IconStyle><Icon><href>https://earth.google.com/earth/document/icon?color=${cor}&amp;id=2000&amp;scale=4</href></Icon><hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/></IconStyle>${mais}</Style>`;
   const lugar = (nome, id, forma, pts) => `<Placemark><name>${xml(nome)}</name><styleUrl>#${id}</styleUrl><${forma}><coordinates>${pts.map((q) => q.join() + ',0').join(' ')}</coordinates></${forma}></Placemark>`;
@@ -131,7 +131,7 @@ export function verMapa(c, m) {
   };
 }
 
-// O projeto dele no Google Earth, com o traçado e os postes. Se o arquivo não disser qual é, abre o sítio
+// O projeto no Google Earth, com o traçado e os postes. Se o arquivo não disser qual é, abre o sítio
 export function noEarth(c, m) {
   if (m.projeto) return 'https://earth.google.com/earth/d/' + m.projeto;
   const { cabos } = verMapa(c, m), pts = (cabos.length ? cabos : m.linhas).flatMap((l) => l.pts), meio = (i) => { const v = pts.map((q) => q[i]); return (Math.min(...v) + Math.max(...v)) / 2; }, sitio = [meio(0), meio(1)];

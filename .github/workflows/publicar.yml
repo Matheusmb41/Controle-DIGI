@@ -1,4 +1,4 @@
-# Cada mudança no ramo main vai para o site, com o número de versão que faz os aparelhos atualizarem-se
+# Cada mudança no ramo main vai para o site
 name: Publicar
 on:
   push:
@@ -16,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: node ferramentas/versao.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

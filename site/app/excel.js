@@ -34,12 +34,13 @@ export function xlsx(folhas) {
   ], tipos + 'sheet');
 }
 
-// Uma folha para cada coisa: bobines, cortes, dias e abastecimentos
+// O aviso e uma folha para cada coisa: bobines, cortes, dias e abastecimentos
 export function copia({ bobines, dias, abast }) {
   const estados = { u: 'Em uso', d: 'Devolvida', f: 'Finalizada' }, cabo = (b) => b.fo + ' FO' + (b.adss ? ' ADSS' : ''), sim = (v) => (v == null ? null : v ? 'Sim' : 'Não'), cortes = bobines.flatMap((b) => b.cortes.map((c) => ({ b, c })));
   return xlsx([
+    { nome: 'Aviso', colunas: [['Vitrine com dados inventados', 34]], linhas: [] },
     { nome: 'Bobines', colunas: [['Lote', 20], ['Tipo', 14], ['Estado', 12], ['Recebida (m)', 13], ['Usados (m)', 12], ['Na bobine (m)', 14], ['Devolvida em', 14, 'data']], linhas: bobines.map((b) => [b.lote, cabo(b), estados[b.st], b.tot, usado(b), naBobine(b), b.dev && b.dev.data]) },
-    { nome: 'Cortes', colunas: [['Lote', 20], ['Tipo', 14], ['ID do cabo', 20], ['Ticket', 14, 'numero'], ['Data', 12, 'data'], ['Início', 9], ['Corte', 9], ['Metros', 9], ['Cabo aéreo', 11], ['Consolas', 10], ['Parafusos', 10], ['Etiquetas DIGI', 14], ['Mordentes', 11], ['Pinças', 9], ['Fitas isolantes', 14]], linhas: cortes.map(({ b, c }) => [b.lote, cabo(b), c.id, c.ticket, c.data, c.ini, c.fim, c.ini - c.fim, sim(c.aereo), c.consolas, c.parafusos, c.etiquetas, ...(acessorio(b.fo) === 'Mordentes' ? [c.acess, null] : [null, c.acess]), c.aereo == null ? c.fitas || null : c.fitas]), laranja: cortes.map(({ c }) => semTicket(c)) },
+    { nome: 'Cortes', colunas: [['Lote', 20], ['Tipo', 14], ['ID do cabo', 20], ['Ticket', 14, 'numero'], ['Data', 12, 'data'], ['Início', 9], ['Corte', 9], ['Metros', 9], ['Cabo aéreo', 11], ['Consolas', 10], ['Parafusos', 10], ['Etiquetas', 11], ['Mordentes', 11], ['Pinças', 9], ['Fitas isolantes', 14]], linhas: cortes.map(({ b, c }) => [b.lote, cabo(b), c.id, c.ticket, c.data, c.ini, c.fim, c.ini - c.fim, sim(c.aereo), c.consolas, c.parafusos, c.etiquetas, ...(acessorio(b.fo) === 'Mordentes' ? [c.acess, null] : [null, c.acess]), c.aereo == null ? c.fitas || null : c.fitas]), laranja: cortes.map(({ c }) => semTicket(c)) },
     { nome: 'Km', colunas: [['Data', 12, 'data'], ['Km iniciais', 12], ['Km finais', 12], ['Km do dia', 11], ['Trajeto', 26]], linhas: comIniciais(dias).map((d) => [d.data, d.ini, d.fim, d.km, d.trajeto]) },
     { nome: 'Abastecimentos', colunas: [['Data', 12, 'data'], ['Tipo', 10], ['Km', 10], ['Litros', 10, 'dec'], ['Valor (€)', 11, 'dec'], ['€ por litro', 11, 'dec'], ['Km por litro', 12, 'dec']], linhas: comConsumo(abast).map((x) => [x.data, x.tipo === 'g' ? 'Gasóleo' : 'AdBlue', x.km, x.litros, x.valor, x.preco, x.consumo]) },
   ]);

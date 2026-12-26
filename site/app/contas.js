@@ -1,4 +1,4 @@
-// Contas do Controle DIGI: datas, números, bobines, carrinha e estatísticas.
+// Contas do aplicativo: datas, números, bobines, carrinha e estatísticas.
 // Sem tela e sem rede: cada função recebe os dados e devolve o resultado, sem mexer no que recebeu.
 
 export const TIPOS = [12, 24, 48, 96, 144]; // nº de fibras (FO) de cada tipo de cabo
@@ -12,7 +12,8 @@ const FUTURO = 'Data no futuro';
 // ---------- Datas: texto 'aaaa-mm-dd', no dia do celular ----------
 const dois = (x) => String(x).padStart(2, '0');
 const paraData = (d) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
-export function hoje() { const d = new Date(); return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); }
+export const emTexto = (d) => d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate());
+export const hoje = () => emTexto(new Date());
 export const inteira = (d) => d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 export const curta = (d) => (d.slice(0, 4) === hoje().slice(0, 4) ? inteira(d).slice(0, 5) : inteira(d)); // o ano só aparece quando não é este
 export const semana = (d) => SEMANA[paraData(d).getDay()].slice(0, 3);
@@ -267,5 +268,5 @@ export const metrosPorTipo = (bobines) => TIPOS.map((fo) => ({ fo, m: soma(bobin
 export const metros = (cortes) => soma(cortes, (c) => c.m);
 export function material(cortes) {
   const q = (k, quais = cortes) => soma(quais, (c) => c[k]);
-  return [['Consolas', q('consolas')], ['Parafusos', q('parafusos')], ['Etiquetas DIGI', q('etiquetas')], ['Mordentes', q('acess', cortes.filter((c) => c.fo === 12))], ['Pinças', q('acess', cortes.filter((c) => c.fo !== 12))], ['Fitas isolantes', q('fitas')]];
+  return [['Consolas', q('consolas')], ['Parafusos', q('parafusos')], ['Etiquetas', q('etiquetas')], ['Mordentes', q('acess', cortes.filter((c) => c.fo === 12))], ['Pinças', q('acess', cortes.filter((c) => c.fo !== 12))], ['Fitas isolantes', q('fitas')]];
 }

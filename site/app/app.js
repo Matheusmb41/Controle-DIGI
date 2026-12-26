@@ -1,27 +1,22 @@
 // O aplicativo: que tela se vê, o que cada botão faz e como se passa de uma tela para outra.
 import { h, render, Component } from '../vendor/preact.js';
-import { escreve, le } from './aparelho.js';
+import { esqueceTeste } from './antes.js';
 import { Dados } from './dados.js';
 import { copia } from './excel.js';
-import { instala, pintaTopo } from './instala.js';
 import { chaveMapa, deArquivo, paraBaixar } from './mapa.js';
-import { entra } from './nuvem.js';
-import { Barra, PorGuardar, Recado, TELAS, fecha, html, temAbas } from './telas.js';
+import { Barra, Recado, TELAS, Vitrine, fecha, html, temAbas } from './telas.js';
 import {
   bobineNova, chave, comCorte, comSigla, comTicket, depoisDeApagar, devolvida, emUsoDeNovo, finalizada, hoje, mesDe, n, naBobine, paraAbast, paraCorte, paraDia, pendentes, saldo, semCorte, semTicket, soNumeros, verAbast, verCorte, verDevolver, verKm, verNova,
   verVoltar,
 } from './contas.js';
 
-const FORMULARIOS = ['nova', 'corte', 'devolver', 'voltar', 'km', 'abast'];
 const DA_BOBINE = ['bobine', 'corte', 'feito', 'devolver', 'voltar'];
-const RASCUNHOS = 'digi.rascunhos';
 const parado = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // O tema segue o do celular. A lua troca na hora e vale até o celular mudar de tema
 const temaDoCelular = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
 // O que se limpa ao mudar de tela
-const LIMPA = { edit: null, acabou: '', tentou: false, mexeu: false, toast: null, tk: null, mudaTk: false, limpo: '', erroMapa: '', tracar: true, quieto: false };
+const LIMPA = { edit: null, acabou: '', tentou: false, toast: null, tk: null, mudaTk: false, limpo: '', erroMapa: '', tracar: true, quieto: false };
 const INICIO = { tela: 'inicio', pilha: [] };
-const AC = { usuario: '', senha: '', ver: false, erro: '', espera: false };
 const novoId = (data) => data + '-' + Date.now().toString(36);
 const texto = (v) => (v ? String(v) : '');
 
@@ -30,60 +25,45 @@ class App extends Component {
     super();
     this.refPalco = (el) => { this.palco = el; };
     this.refId = (el) => { this.elId = el; };
-    this.dados = new Dados((e) => { if (this.aTrocar) this.porVer = true; else this.setState(e); }, (p) => this.chocou(p));
+    this.dados = new Dados();
     // id é a bobine aberta e k o corte aberto; edit diz o que se está a corrigir e f guarda o que se escreve no formulário.
     // tk é o ticket que se está a escrever, ou null se ainda não mexeu; mudaTk diz que é para trocar o que já lá estava e limpo a produção que acabou de o receber
     // tracar: o cabo desenha-se à vista quando o mapa aparece. quieto: a tela já lá estava antes de abrir o mapa, e as animações não se repetem
-    // ac é o que se escreve para entrar
-    const s = { tela: 'inicio', pilha: [], id: null, k: null, ...LIMPA, f: {}, aba: 'u', busca: '', seg: 'prod', fo: 0, mes: null, recuo: 0, tema: temaDoCelular(), ac: AC };
+    const s = { tela: 'inicio', pilha: [], id: null, k: null, ...LIMPA, f: {}, aba: 'u', busca: '', seg: 'prod', fo: 0, mes: null, recuo: 0, tema: temaDoCelular() };
     this.state = { ...s, ...this.porOndeComeca(), ...this.dados.estado() };
   }
 
-  // Um formulário que ficou a meio volta como estava, durante 12 horas. A ligação pode dizer onde entrar (#km, #abastecimento…): é assim que o widget chega aqui
+  // A ligação pode dizer onde entrar (#km, #abastecimento…)
   porOndeComeca() {
-    const meios = Object.values(le(RASCUNHOS) || {}).filter((r) => Date.now() - r.em < 432e5).sort((x, y) => y.em - x.em), pilha = [{ tela: 'inicio' }];
-    const [meio, vazio] = {
-      '#producao': ['corte', INICIO],
-      '#km': ['km', { tela: 'km', pilha, f: this.kmVazio() }],
-      '#abastecimento': ['abast', { tela: 'abast', pilha, f: this.abastVazio() }],
-      '#cadastrar': ['nova', { tela: 'nova', pilha, f: this.novaVazia() }],
-      '#devolver': ['devolver', { tela: 'qual', pilha }],
-      '#bobines': ['', { tela: 'bobines', pilha: [] }],
-      '#estatisticas': ['', { tela: 'stats', pilha: [] }],
-    }[location.hash] || [];
-    return (vazio ? meios.find((r) => r.tela === meio && !r.edit) || vazio : meios[0]) || INICIO;
+    const pilha = [{ tela: 'inicio' }];
+    return {
+      '#km': { tela: 'km', pilha, f: this.kmVazio() },
+      '#abastecimento': { tela: 'abast', pilha, f: this.abastVazio() },
+      '#cadastrar': { tela: 'nova', pilha, f: this.novaVazia() },
+      '#devolver': { tela: 'qual', pilha },
+      '#bobines': { tela: 'bobines', pilha: [] },
+      '#carrinha': { tela: 'carrinha', pilha: [] },
+      '#estatisticas': { tela: 'stats', pilha: [] },
+    }[location.hash] || INICIO;
   }
   // Ao sair da tela por onde se entrou, a ligação fica limpa: assim o mesmo atalho funciona outra vez, e recarregar não abre o formulário de novo
   limpaLigacao() { if (location.hash) location.replace(location.pathname + location.search + '#'); }
-  instantaneo() { const { tela, pilha, id, k, edit, acabou, tentou, mexeu, tk, mudaTk, f, aba, busca, seg, fo, mes, recuo } = this.state; return { tela, pilha, id, k, edit, acabou, tentou, mexeu, tk, mudaTk, f, aba, busca, seg, fo, mes, recuo }; }
 
   componentDidMount() {
     const segue = () => this.setState({ tema: temaDoCelular() });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', segue);
-    addEventListener('hashchange', () => { if (!location.hash) return; this.meio = ''; this.setState({ ...LIMPA, ...this.porOndeComeca() }); });
+    addEventListener('hashchange', () => { if (location.hash) this.setState({ ...LIMPA, ...this.porOndeComeca() }); });
     // À meia-noite o dia muda, mesmo com o aplicativo aberto
     this.dia = hoje();
     const outroDia = () => { if (this.dia !== hoje()) { this.dia = hoje(); this.forceUpdate(); } };
     setInterval(outroDia, 60000);
     document.addEventListener('visibilitychange', outroDia);
-    instala();
-    pintaTopo(this.palco);
-    this.dados.abre();
+    esqueceTeste();
   }
 
   componentDidUpdate() {
-    const { tema, tela, mexeu } = this.state;
-    document.documentElement.dataset.tema = tema;
-    if (!this.aTrocar) pintaTopo(this.palco);
-    // Guarda o formulário que está a meio e esquece-o quando se sai dele
-    const meio = mexeu && FORMULARIOS.includes(tela) ? tela : '';
-    if (meio) escreve(RASCUNHOS, { ...le(RASCUNHOS), [meio]: { ...this.instantaneo(), em: Date.now() } });
-    if (this.meio && this.meio !== meio) escreve(RASCUNHOS, { ...le(RASCUNHOS), [this.meio]: undefined });
-    this.meio = meio;
+    document.documentElement.dataset.tema = this.state.tema;
     if (this.trocou) { const f = this.trocou; this.trocou = null; this.aTrocar = false; f(); }
-    if (this.porVer && !this.aTrocar) { this.porVer = false; this.setState(this.dados.estado()); }
-    // O mapa aberto foi retirado noutro aparelho: já é a produção que está à vista, e voltar tem de sair dela
-    if (tela === 'mapa' && this.qualTela() === 'feito') { const pilha = [...this.state.pilha], { topo, lado, ...v } = pilha.pop() || INICIO; this.setState({ ...v, pilha }); }
   }
 
   bobine(id = this.state.id) { return this.state.bobines.find((b) => b.id === id); }
@@ -95,7 +75,7 @@ class App extends Component {
   passa(novo, mov, depois) {
     if (novo.tela || 'toast' in novo) this.trava();
     if (novo.tela) { this.limpaLigacao(); novo = { ...LIMPA, ...novo }; }
-    this.aTrocar = true; // até a tela nova estar montada, o que chegar da base espera
+    this.aTrocar = true; // até a tela nova estar montada
     const troca = () => new Promise((ok) => {
       const antes = this.trocou;
       this.trocou = () => { if (antes) antes(); if (novo.tela) this.chega(); if (depois) depois(); ok(); };
@@ -110,7 +90,7 @@ class App extends Component {
       const d = (mapa || id) && [...palco.querySelectorAll(`[data-${nome}]`)].find((x) => { const q = x.getBoundingClientRect(); return (mapa || x.dataset.bobine === id) && q.right > p.left && q.left < p.right && q.bottom > p.top && q.top < p.bottom; });
       if (d) d.style.viewTransitionName = nome;
     };
-    const vez = (this.vez = {}), acaba = () => { if (this.vez === vez) { delete raiz.dataset.mov; limpa(); pintaTopo(palco); } };
+    const vez = (this.vez = {}), acaba = () => { if (this.vez === vez) { delete raiz.dataset.mov; limpa(); } };
     raiz.dataset.mov = mov;
     raiz.style.setProperty('--larg', palco.clientWidth + 'px');
     if (!document.startViewTransition) { troca(); setTimeout(acaba, 400); return; }
@@ -151,13 +131,9 @@ class App extends Component {
     this.passa({ ...mais, toast: { txt, volta } }, mov);
   }
   anula() { if (this.aTrocar) return; this.dados.grava(this.state.toast.volta); this.passa({ toast: null, tracar: true }, 'fica'); }
-  chocou(p) {
-    const b = p.col === 'bobines' && (p.para || this.dados.ve(p.col, p.id));
-    this.setState({ toast: { txt: p.col === 'mapas' ? 'O mapa mudou noutro aparelho' : (b ? b.lote + ' mudou' : 'Mudou') + ' noutro aparelho. Lance outra vez' } });
-  }
 
   // ---------- Formulários ----------
-  f(k, v) { this.setState((s) => ({ f: { ...s.f, [k]: v }, mexeu: true })); }
+  f(k, v) { this.setState((s) => ({ f: { ...s.f, [k]: v } })); }
   campo(k, val = this.state.f[k] ?? '') { return { value: val, onInput: (e) => this.f(k, e.target.value), onKeyDown: fecha }; }
   usaSigla(p) { this.f('id', comSigla(p, this.state.f.id)); this.elId.focus(); }
   // Cada campo diz o que lhe falta, e a tela vai até ao primeiro se ele não estiver à vista
@@ -223,7 +199,7 @@ class App extends Component {
     this.dados.grava([{ col: 'bobines', id: b.id, doc: comCorte(b, v.pos, corte) }]);
     this.passa({ tela: 'feito', id: b.id, k: corte.k, acabou: edit ? 'Correção guardada' : 'Produção lançada', pilha: [] }, 'entra');
   }
-  // O mapa do corte apagado fica na base, sem se ver: assim o Anular traz os dois
+  // O mapa do corte apagado fica guardado, sem se ver: assim o Anular traz os dois
   apagarCorte(b, c) { this.mudaBobine('Corte apagado', semCorte(b, b.cortes.indexOf(c))); }
 
   // ---------- Ticket ----------
@@ -232,7 +208,7 @@ class App extends Component {
     const p = pendentes(this.state.bobines);
     if (p.length === 1) this.abrirCorte(p[0].b.id, p[0].c.k); else this.ir('semTicket');
   }
-  // O que está no campo: o que ele escreveu ou, enquanto não mexe, o número que vem no nome do mapa
+  // O que está no campo: o que se escreveu ou, enquanto não se mexe, o número que vem no nome do mapa
   ticketNoCampo(b, c) { const m = this.mapa(b, c); return this.state.tk ?? (!c.ticket && m ? m.ticket : ''); }
   // Só algarismos: o que se cola do app da empresa pode trazer espaços ou outros sinais
   escreveTicket(campo) { const tk = soNumeros(campo.value); if (campo.value !== tk) campo.value = tk; this.setState({ tk }); }
@@ -301,30 +277,8 @@ class App extends Component {
     this.guarda('Abastecimento apagado', [{ col: 'abast', id: edit, doc: null }], this.daCarrinha(x.data));
   }
 
-  // ---------- Entrar e sair ----------
-  ac(mais) { this.setState((s) => ({ ac: { ...s.ac, ...mais } })); }
-  async entrar(ev) {
-    ev.preventDefault();
-    const { usuario, senha, espera } = this.state.ac, falta = !usuario.trim() ? 'Falta o usuário' : !senha ? 'Falta a senha' : '';
-    if (espera) return;
-    if (falta) return this.ac({ erro: falta });
-    this.ac({ erro: '', espera: true });
-    try {
-      await entra(usuario, senha);
-      this.setState({ ac: AC, ...this.porOndeComeca() });
-      this.dados.abre();
-    } catch (e) {
-      this.ac({ espera: false, erro: { invalid_credentials: 'Usuário ou senha errados', over_request_rate_limit: 'Muitas tentativas. Espere um pouco' }[e.motivo] || (e.code === 'rede' ? 'Sem rede' : e.code === 'parada' ? 'A base adormeceu' : 'Não deu. Tente de novo') });
-    }
-  }
-  sair() {
-    if (this.dados.fila.length) return this.setState({ toast: { txt: 'Falta guardar ' + this.dados.fila.length + '. Veja a rede' } });
-    escreve(RASCUNHOS, null);
-    this.passa({ ...INICIO }, 'sai', () => this.dados.fecha());
-  }
-
   // ---------- Outros ----------
-  guardaCopia() { return this.entrega(new File([copia(this.state)], 'Controle DIGI ' + hoje() + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Cópia guardada'); }
+  guardaCopia() { return this.entrega(new File([copia(this.state)], 'Vitrine, dados inventados ' + hoje() + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Cópia guardada'); }
   async baixarMapa(m) { const x = await paraBaixar(m); return this.entrega(x, x.name + ' baixado'); }
   // Entrega um arquivo. No iPhone abre a folha de partilha, de onde vai para os Arquivos ou direto para o Google Earth; nos outros, baixa-o
   async entrega(arquivo, txt) {
@@ -367,10 +321,9 @@ class App extends Component {
     addEventListener('pointermove', move);
   }
 
-  // A tela a mostrar. Se o que estava aberto já não existe, porque foi apagado noutro aparelho, mostra a lista de onde veio
+  // A tela a mostrar. Se o que estava aberto já não existe, mostra a lista de onde veio
   qualTela() {
-    const { situacao, tela, k, edit, dias, abast } = this.state, b = this.bobine();
-    if (situacao !== 'pronto') return situacao === 'entrar' ? 'entrada' : 'inicio';
+    const { tela, k, edit, dias, abast } = this.state, b = this.bobine();
     if ((DA_BOBINE.includes(tela) || tela === 'mapa') && !b) return 'bobines';
     const corte = tela === 'corte' ? edit : tela === 'feito' || tela === 'mapa' ? k : null, c = corte && b.cortes.find((x) => x.k === corte);
     if (corte && !c) return 'bobine';
@@ -382,8 +335,8 @@ class App extends Component {
   render() {
     const tela = this.qualTela();
     return html`<div class="palco" ref=${this.refPalco}>
+      <${Vitrine} />
       <div class="tela" key=${tela}>${TELAS[tela](this)}</div>
-      ${!FORMULARIOS.includes(tela) && html`<${PorGuardar} a=${this} />`}
       ${this.state.toast && html`<${Recado} a=${this} />`}
       ${temAbas(tela) && html`<${Barra} a=${this} tela=${tela} />`}
     </div>`;

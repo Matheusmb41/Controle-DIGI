@@ -7,7 +7,6 @@ import {
   seisMeses, semTicket, semana, siglas, tipo, trajetos, usado, verAbast, verCorte, verDevolver, verKm, verNova, verVoltar,
 } from './contas.js';
 import { noEarth, verMapa } from './mapa.js';
-import { painel } from './nuvem.js';
 
 export const html = htm.bind(h);
 
@@ -26,8 +25,6 @@ const ICONES = {
   mais: html`<path d="M5 12h14M12 5v14" />`,
   abre: html`<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />`,
   baixa: html`<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />`,
-  olho: html`<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />`,
-  tapado: html`<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM4 20L20 4" />`,
 };
 
 // A bobine desenhada, com o cabo que ainda tem. solta: o cabo desenrola a partir de onde estava
@@ -43,7 +40,7 @@ const Bobine = ({ b, d, tam, solta }) => {
   </svg>`;
 };
 
-const Matricula = ({ a }) => a.state.ajustes.matricula && html`<span class="matricula"><span>P</span><span>${a.state.ajustes.matricula}</span></span>`;
+const Matricula = ({ a }) => html`<span class="matricula"><span>P</span><span>${a.state.matricula}</span></span>`;
 const Voltar = ({ a }) => html`<button type="button" class="voltar" aria-label="Voltar" onClick=${() => a.volta()}><${Risco} grosso="2.4">${ICONES.antes}</${Risco}></button>`;
 const Topo = ({ a, titulo, cor = 'azul', classe = '', children }) => html`<header class=${`${cor} cab ${children ? classe : 'so'}`}><div class="linha"><${Voltar} a=${a} /><h1>${titulo}</h1></div>${children}</header>`;
 const Opcao = ({ on, ver, classe = '', children }) => html`<button type="button" class=${'opcao ' + classe} aria-pressed=${on} onClick=${ver}>${children}</button>`;
@@ -78,57 +75,39 @@ const DaBobine = ({ a, titulo, b, d, frase }) => html`<${Topo} a=${a} titulo=${t
 // O anel atrás do bloco grande
 const Anel = () => html`<svg class="anel" aria-hidden="true" viewBox="0 0 390 480" preserveAspectRatio="xMaxYMax slice"><circle cx="500" cy="560" r="392" fill="none" stroke="var(--anel)" stroke-width="188" /></svg>`;
 
-// ---------- Entrar ----------
-// Qualquer pessoa pode abrir esta tela, por isso não leva o nome da empresa
-function Entrada(a) {
-  const { ver, erro, espera } = a.state.ac, texto = (k) => ({ autocorrect: 'off', autocapitalize: 'none', spellcheck: false, value: a.state.ac[k], onInput: (e) => a.ac({ [k]: e.target.value }) });
-  return html`<main><div class="azul capa entrada">
-    <${Anel} />
-    <form novalidate onSubmit=${(e) => a.entrar(e)}>
-      <${Bobine} b=${{ id: 'entrada' }} d=${desenho(1, 1, 0)} tam="148" solta />
-      <h1>Controle</h1>
-      <label class="campo">Usuário<input type="text" name="usuario" autocomplete="username" enterkeyhint="next" ...${texto('usuario')} /></label>
-      <label class="campo">Senha<span class="segredo"><input type=${ver ? 'text' : 'password'} name="senha" autocomplete="current-password" enterkeyhint="go" ...${texto('senha')} /><button type="button" aria-label="Ver a senha" aria-pressed=${ver} onClick=${() => a.ac({ ver: !ver })}><${Risco} tam="24">${ver ? ICONES.tapado : ICONES.olho}</${Risco}></button></span></label>
-      ${erro && html`<p role="alert" class="mal">${erro}</p>`}
-      <button type="submit" class="btn" disabled=${espera}>${espera ? 'A entrar…' : 'Entrar'}</button>
-    </form>
-  </div></main>`;
-}
-
 // ---------- Início ----------
 function Inicio(a) {
-  const s = a.state, pronto = s.situacao === 'pronto', emUso = s.bobines.filter((b) => b.st === 'u'), dias = comIniciais(s.dias), abast = comConsumo(s.abast), fim = dias[dias.length - 1], dia = hoje(), escuro = s.tema === 'escuro';
+  const s = a.state, emUso = s.bobines.filter((b) => b.st === 'u'), dias = comIniciais(s.dias), abast = comConsumo(s.abast), fim = dias[dias.length - 1], dia = hoje(), escuro = s.tema === 'escuro';
   const feitos = [
     ...s.bobines.flatMap((b) => b.cortes.filter((c) => c.data === dia).map((c) => ({ k: b.id + c.k, icone: 'bobines', nome: c.id, mapa: a.mapa(b, c), sub: b.lote + (semTicket(c) ? ', sem ticket' : ''), v: n(c.ini - c.fim) + ' m', cor: pinta(a, b, c), abrir: () => a.abrirCorte(b.id, c.k) }))),
     ...dias.filter((d) => d.data === dia).map((d) => ({ k: d.id, icone: 'carrinha', nome: 'Km do dia', sub: d.trajeto, v: n(d.km) + ' km', abrir: () => a.abrirKm(d) })),
     ...abast.filter((x) => x.data === dia).map((x) => ({ k: x.id, icone: 'carrinha', nome: x.tipo === 'g' ? 'Gasóleo' : 'AdBlue', sub: n(x.litros, 2) + ' L', v: n(x.valor, 2) + ' €', abrir: () => a.abrirAbast(x) })),
   ];
-  const frase = !pronto ? (s.demora ? 'Está a demorar. Veja a rede' : 'A abrir…') : emUso.length ? '' : 'Nenhuma bobine em uso', faltam = pronto ? pendentes(s.bobines).length : 0;
+  const faltam = pendentes(s.bobines).length;
   return html`<main>
     <div class="azul capa">
       <${Anel} />
-      <header><h1 class="g">DIGI</h1><span>${porExtenso(dia)}</span><button type="button" class="lua" aria-label="Tema escuro" aria-pressed=${escuro} onClick=${(e) => a.trocaTema(e)}><${Risco} tam="24">${escuro ? ICONES.sol : ICONES.lua}</${Risco}></button></header>
+      <header><h1 class="g">Controle</h1><span>${porExtenso(dia)}</span><button type="button" class="lua" aria-label="Tema escuro" aria-pressed=${escuro} onClick=${(e) => a.trocaTema(e)}><${Risco} tam="24">${escuro ? ICONES.sol : ICONES.lua}</${Risco}></button></header>
       <section>
-        <div><h2 class="g">Dar produção</h2>${frase && html`<p role="status">${frase}</p>`}</div>
-        ${!pronto && html`<div class="fila espera" aria-hidden="true" style="--folga:36px">${[1, 2, 3].map(() => html`<span class="cartao"></span>`)}</div>`}
-        ${pronto && emUso.length > 0 && html`<${Fila} a=${a} emUso=${emUso} verbo="Dar produção com" fazer=${(id) => a.produzir(id)} />`}
-        ${pronto && html`<div class="par"><button type="button" class="btn2" onClick=${() => a.novaBobine()}>Cadastrar bobine</button>
-          ${emUso.length > 0 && html`<button type="button" class="btn2" onClick=${() => (emUso.length === 1 ? a.abrirDevolver(emUso[0].id) : a.ir('qual'))}>Devolver bobine</button>`}</div>`}
+        <div><h2 class="g">Dar produção</h2>${!emUso.length && html`<p>Nenhuma bobine em uso</p>`}</div>
+        ${emUso.length > 0 && html`<${Fila} a=${a} emUso=${emUso} verbo="Dar produção com" fazer=${(id) => a.produzir(id)} />`}
+        <div class="par"><button type="button" class="btn2" onClick=${() => a.novaBobine()}>Cadastrar bobine</button>
+          ${emUso.length > 0 && html`<button type="button" class="btn2" onClick=${() => (emUso.length === 1 ? a.abrirDevolver(emUso[0].id) : a.ir('qual'))}>Devolver bobine</button>`}</div>
       </section>
     </div>
     ${faltam > 0 && html`<button type="button" class="banda" onClick=${() => a.abrirPendentes()}><strong class="quantos">${faltam}</strong><strong>${cabos(faltam)} sem ticket</strong><${Risco} tam="24" grosso="2.4">${ICONES.depois}</${Risco}></button>`}
     <section class="marinho bloco">
       <div class="lados"><h2 class="g">Carrinha</h2><${Matricula} a=${a} /></div>
-      ${pronto && html`<p>${fim ? html`<strong class="medio">${n(fim.fim)} km</strong> em ${curta(fim.data)}` : 'Nenhum km lançado'}</p>`}
-      <${DaCarrinha} a=${a} pronto=${pronto} />
+      <p>${fim ? html`<strong class="medio">${n(fim.fim)} km</strong> em ${curta(fim.data)}` : 'Nenhum km lançado'}</p>
+      <${DaCarrinha} a=${a} />
     </section>
-    ${pronto && html`<section class="secao hoje"><h2>Hoje</h2>
+    <section class="secao hoje"><h2>Hoje</h2>
       ${!feitos.length && html`<p class="suave">Nada lançado</p>`}
       ${feitos.map((x) => html`<button type="button" class=${'item' + (x.cor || '')} key=${x.k} onClick=${x.abrir}><span class="icone"><${Risco}>${ICONES[x.icone]}</${Risco}></span><span class="texto"><strong class="lado-a-lado">${x.nome}${x.mapa && html`<${ComMapa} />`}</strong><span>${x.sub}</span></span><strong class="valor">${x.v}</strong></button>`)}
-    </section>`}
+    </section>
   </main>`;
 }
-const DaCarrinha = ({ a, pronto = true }) => html`<div class="par"><button type="button" class="btn" disabled=${!pronto} onClick=${() => a.abrirKm()}>Km do dia</button><button type="button" class="btn" disabled=${!pronto} onClick=${() => a.abrirAbast()}>Abastecimento</button></div>`;
+const DaCarrinha = ({ a }) => html`<div class="par"><button type="button" class="btn" onClick=${() => a.abrirKm()}>Km do dia</button><button type="button" class="btn" onClick=${() => a.abrirAbast()}>Abastecimento</button></div>`;
 
 // ---------- Bobines ----------
 function Bobines(a) {
@@ -258,7 +237,7 @@ function Corte(a) {
       <${Erro} t=${tentou && v.e.aereo} />
     </div>
     <div class="materiais">
-      <div class=${'dobra' + (f.aereo ? ' aberta' : '')}><div>${[['consolas', 'Consolas'], ['parafusos', 'Parafusos'], ['etiquetas', 'Etiquetas DIGI'], ['acess', acessorio(b.fo)]].map(([k, nome]) => html`<${Material} a=${a} k=${k} nome=${nome} />`)}</div></div>
+      <div class=${'dobra' + (f.aereo ? ' aberta' : '')}><div>${[['consolas', 'Consolas'], ['parafusos', 'Parafusos'], ['etiquetas', 'Etiquetas'], ['acess', acessorio(b.fo)]].map(([k, nome]) => html`<${Material} a=${a} k=${k} nome=${nome} />`)}</div></div>
       <${Material} a=${a} k="fitas" nome="Fitas isolantes" />
       <${Data} a=${a} nome="Data" vazia=${semData} erro=${v.e.data} />
     </div>
@@ -271,7 +250,7 @@ function Feito(a) {
   const { k, acabou, tk, mudaTk, tentou, erroMapa, tracar, quieto } = a.state, b = a.bobine(), c = b.cortes.find((x) => x.k === k), m = a.mapa(b, c), falta = semTicket(c), doMapa = !c.ticket && !!m && !!m.ticket, numero = a.ticketNoCampo(b, c), campo = mudaTk || (!acabou && (falta || doMapa)), ultimo = b.cortes[b.cortes.length - 1] === c, linhas = [
     ['Metragem', c.ini + ' a ' + c.fim], ...(c.data ? [['Data', inteira(c.data)]] : []),
     ...(c.aereo == null ? [] : [['Cabo aéreo', c.aereo ? 'Sim' : 'Não']]),
-    ...(c.aereo ? [['Consolas', c.consolas], ['Parafusos', c.parafusos], ['Etiquetas DIGI', c.etiquetas], [acessorio(b.fo), c.acess]] : []),
+    ...(c.aereo ? [['Consolas', c.consolas], ['Parafusos', c.parafusos], ['Etiquetas', c.etiquetas], [acessorio(b.fo), c.acess]] : []),
     ...(c.aereo == null && !c.fitas ? [] : [['Fitas isolantes', c.fitas]]),
   ];
   const frase = b.st === 'u' ? 'Sobram ' + n(saldo(b)) + ' m' : acabou && b.st === 'f' ? 'Bobine finalizada' : maiuscula(estado(b)), d = desenho(acabou || ultimo ? naBobine(b) : c.fim, b.tot, c.ini);
@@ -307,7 +286,7 @@ function Mapa(a) {
     ${erroMapa && html`<p role="alert" class="erro faixa-toda">${erroMapa}</p>`}
     <${Medidas} c=${c} m=${m} />
   </main>
-  <${Rodape}><div class="acoes"><a class="btn2" href=${noEarth(c, m)} target="_blank" rel="noopener">Google Earth</a><label class="ligacao muda">Mudar<${Arquivo} a=${a} nome="Mudar o mapa" /></label><button type="button" class="ligacao apaga" onClick=${() => a.retirarMapa(b, c)}>Retirar</button></div></${Rodape}>`;
+  <${Rodape}><div class="acoes">${!m.inventado && html`<a class="btn2" href=${noEarth(c, m)} target="_blank" rel="noopener">Google Earth</a>`}<label class="ligacao muda">Mudar<${Arquivo} a=${a} nome="Mudar o mapa" /></label><button type="button" class="ligacao apaga" onClick=${() => a.retirarMapa(b, c)}>Retirar</button></div></${Rodape}>`;
 }
 
 // Todas as produções sem ticket, da mais antiga para a mais recente
@@ -359,7 +338,7 @@ function Km(a) {
       <${Aviso} t=${v.falta ? n(v.falta) + ' km sem lançamento' : v.parada ? 'Último dia lançado: ' + curta(v.ant.data) : ''} />
       <${Aviso} t=${v.aviso} />
       <div class="junto"><${Campo} a=${a} k="trajeto" nome="Trajeto" erro=${erro('trajeto')} />
-        <div role="group" aria-label="Trajetos mais usados" class="chips">${trajetos(dias, a.state.ajustes.trajetos).map((p) => html`<button type="button" class="chip" onClick=${() => a.f('trajeto', p)}>${p}</button>`)}</div></div>
+        <div role="group" aria-label="Trajetos mais usados" class="chips">${trajetos(dias, a.state.trajetos).map((p) => html`<button type="button" class="chip" onClick=${() => a.f('trajeto', p)}>${p}</button>`)}</div></div>
       ${edit && html`<button type="button" class="ligacao apaga" onClick=${() => a.apagarDia()}>Apagar</button>`}
     </div>
   </main>
@@ -430,11 +409,11 @@ function Estatisticas(a) {
   return html`<main>
     <header class="cab alta"><h1 class="g">Estatísticas</h1><div role="group" aria-label="Ver estatísticas de" class="par"><${Opcao} on=${seg === 'prod'} ver=${ver('prod')}>Produção</${Opcao}><${Opcao} on=${seg === 'frota'} ver=${ver('frota')}>Carrinha</${Opcao}></div></header>
     ${seg === 'prod' ? Producao(a) : DaFrota(a)}
-    <section class="secao copia"><button type="button" class="btn2" onClick=${() => a.guardaCopia()}>Guardar em Excel</button><button type="button" class="ligacao sair" onClick=${() => a.sair()}>Sair</button></section>
+    <section class="secao"><button type="button" class="btn2" onClick=${() => a.guardaCopia()}>Guardar em Excel</button></section>
   </main>`;
 }
 
-export const TELAS = { entrada: Entrada, inicio: Inicio, bobines: Bobines, bobine: UmaBobine, nova: Nova, qual: Qual, devolver: Devolver, voltar: VoltarAUsar, corte: Corte, feito: Feito, mapa: Mapa, semTicket: SemTicket, carrinha: Carrinha, km: Km, abast: Abastecimento, stats: Estatisticas };
+export const TELAS = { inicio: Inicio, bobines: Bobines, bobine: UmaBobine, nova: Nova, qual: Qual, devolver: Devolver, voltar: VoltarAUsar, corte: Corte, feito: Feito, mapa: Mapa, semTicket: SemTicket, carrinha: Carrinha, km: Km, abast: Abastecimento, stats: Estatisticas };
 
 // ---------- Em baixo ----------
 const ABAS = [['inicio', 'Início', ['inicio', 'qual', 'semTicket']], ['bobines', 'Bobines', ['bobines', 'bobine']], ['carrinha', 'Carrinha', ['carrinha']], ['stats', 'Estatísticas', ['stats']]];
@@ -444,12 +423,5 @@ export const Barra = ({ a, tela }) => html`<nav aria-label="Principal"><span cla
 
 export const Recado = ({ a }) => html`<div role="status" class="recado"><span>${a.state.toast.txt}</span>${a.state.toast.volta && html`<button type="button" onClick=${() => a.anula()}>Anular</button>`}</div>`;
 
-// Aviso de que há lançamentos que ainda só estão neste aparelho
-export const PorGuardar = ({ a }) => {
-  const { porEnviar, problema, situacao } = a.state;
-  if (problema === 'parada') return html`<div role="alert" class="pendente"><span>A base adormeceu</span><a href=${painel()} target="_blank" rel="noopener">Acordar</a></div>`;
-  if (!porEnviar) return null;
-  if (situacao === 'entrar') return html`<div role="status" class="pendente"><span>${porEnviar} por guardar. Entre outra vez</span></div>`;
-  if (problema === 'recusado') return html`<div role="alert" class="pendente"><span>${porEnviar} por guardar</span><button type="button" onClick=${() => a.dados.envia()}>Tentar de novo</button></div>`;
-  return html`<div role="status" class="pendente"><span>${problema === 'rede' || !navigator.onLine ? 'Sem rede, ' + porEnviar + ' por guardar' : 'A guardar…'}</span></div>`;
-};
+// Fica por cima de todas as telas
+export const Vitrine = () => html`<p class="vitrine">Vitrine com dados inventados</p>`;

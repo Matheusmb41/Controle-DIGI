@@ -1,29 +1,24 @@
-# Controle
+# Controle, vitrine
 
-Aplicativo pessoal para dar produção de cabo e registar a carrinha. Abre em https://matheusmb41.github.io/Controle-DIGI/ e só funciona com o acesso do dono.
+Aplicativo de celular para dar produção de cabo de fibra e registar a carrinha: https://matheusmb41.github.io/Controle-DIGI/
 
-Aqui está só o código. Os lançamentos, os mapas e o acesso ficam na base, e nada disso pode entrar neste repositório.
+**Todos os dados são inventados**: bobines, cabos, tickets, trajetos, matrícula, consumos e mapas. Os mapas ficam no meio do mar.
 
-## O que há em cada pasta
+Pode mexer-se em tudo à vontade. Não há login nem base de dados, nada sai do aparelho, e ao recarregar a página volta tudo ao princípio.
 
-- `site/`: o aplicativo, tal como vai para a internet. Sem instalação nem compilação.
-  - `js/app.js`: que tela se vê e o que cada botão faz.
-  - `js/telas.js`: as telas.
-  - `js/contas.js`: todas as contas.
-  - `js/mapa.js` e `js/carta.js`: o mapa do cabo, a ler e a desenhar.
-  - `js/dados.js`: gravar, a fila de quando não há rede e a cópia no aparelho.
-  - `js/nuvem.js` e `js/config.js`: a ligação à base.
-  - `js/instala.js` e `sw.js`: abrir sem rede e atualizar sozinho.
-- `base/`: o que se corre no Supabase para montar a base.
-- `ferramentas/versao.mjs`: dá um número a cada versão. Corre sozinho ao publicar.
+## O que há aqui
 
-## Mudar o aplicativo
+O site está em `site/`, tal como vai para a internet, sem instalação nem compilação.
 
-Cada mudança no ramo `main` é publicada em cerca de um minuto. O celular recebe a versão nova da vez seguinte em que o aplicativo se abrir com rede.
+- `app/exemplo.js`: os dados inventados, com datas contadas para trás a partir de hoje.
+- `app/dados.js`: guarda na memória da página o que se lança.
+- `app/app.js`: que tela se vê e o que cada botão faz.
+- `app/telas.js`: as telas.
+- `app/contas.js`: todas as contas.
+- `app/mapa.js` e `app/carta.js`: o mapa do cabo, a ler e a desenhar.
+- `app/excel.js` e `app/arquivos.js`: a cópia em Excel e os arquivos que se baixam.
+- `app/antes.js` e `sw.js`: limpam o que a versão de teste, que pedia login, deixou nos aparelhos que a abriram.
 
-## Montar tudo de novo
+Cada mudança no ramo `main` é publicada em cerca de um minuto. Dados verdadeiros nunca entram aqui.
 
-1. Criar um projeto no Supabase e correr `base/esquema.sql`.
-2. Criar o acesso com `base/acesso.sql`. Só pode haver um: depois dele, a base recusa contas novas.
-3. Pôr o endereço e a chave pública em `site/js/config.js`, e o endereço também em `site/index.html`.
-4. No GitHub, em Settings, Pages, escolher GitHub Actions.
+Para experimentar no computador: `python3 -m http.server -d site`.

@@ -1,4 +1,4 @@
-// Arquivos feitos na própria página, sem bibliotecas: a cópia em Excel é um zip com XML lá dentro, e o mapa dele guarda-se num zip.
+// Arquivos feitos na própria página, sem bibliotecas: a cópia em Excel é um zip com XML lá dentro, e o arquivo do mapa guarda-se num zip.
 const texto = new TextEncoder();
 export const xml = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
