@@ -1,0 +1,14 @@
+{
+  "name": "controle-vitrine",
+  "private": true,
+  "type": "module",
+  "description": "Só para testar. O site em si não precisa de instalação.",
+  "scripts": {
+    "test": "node --test --test-reporter=spec testes/contas.js testes/telas.js",
+    "contas": "node --test --test-reporter=spec testes/contas.js",
+    "telas": "node --test --test-reporter=spec testes/telas.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

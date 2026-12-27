@@ -1,4 +1,4 @@
-# Cada mudança no ramo main vai para o site
+# Cada mudança no ramo main passa pelos testes e, se estiver tudo certo, vai para o site
 name: Publicar
 on:
   push:
@@ -12,7 +12,18 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  # Se algum falhar, nada se publica e o site fica como estava
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install --no-fund --no-audit
+      - run: npm test
   preparar:
+    needs: testar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
